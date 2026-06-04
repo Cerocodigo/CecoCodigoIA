@@ -28,6 +28,7 @@ from core.services.modules.delete_module_record_service import DeleteModuleRecor
 from core.services.ui.message_service import set_view_msg, pop_view_msg
 
 from core.db.mongo.services.pdf_templates.pdf_template_query_service import (PDFTemplateQueryService,)
+from core.db.mongo.services.plantillas_prehecho.metadata_query_service import (MetadataQueryService)
 
 
 def module_view_reg_view(request, module_id: str, id: int):
@@ -275,10 +276,14 @@ def module_view_reg_view(request, module_id: str, id: int):
     # Obtener plantillas PDF
     # =========================
     pdf_templates = []
+    metadata = {}
     if is_view:
         pdf_templates = PDFTemplateQueryService.get_pdf_templates_by_module(
             company=company,
             module_id=module_id,
+        )
+        metadata = MetadataQueryService.get_all_metadata_processed(
+            company=company,
         )
 
     # =========================
@@ -297,6 +302,7 @@ def module_view_reg_view(request, module_id: str, id: int):
         "is_view": is_view,
         "is_edit": is_edit,
         "pdf_templates": pdf_templates,
+        "metadata": metadata,
     })
 
 

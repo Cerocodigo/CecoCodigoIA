@@ -46,7 +46,6 @@ class TemplateMySQLStrategyService:
         Punto central de ejecución
         de estrategia MySQL.
         """
-        print("Estrategia seleccionada:", strategy)
         if strategy == "clean":
             return (
                 TemplateMySQLStrategyService.execute_clean_strategy(
@@ -165,11 +164,6 @@ class TemplateMySQLStrategyService:
             template_tables.append(table_name)
 
         template_tables_set = set(template_tables)
-
-        print("--------------------------------")
-        print("Tablas existentes:", existing_tables)
-        print("Tablas en plantilla:", template_tables)
-        print("--------------------------------")
 
         # =========================
         # Detectar tablas obsoletas

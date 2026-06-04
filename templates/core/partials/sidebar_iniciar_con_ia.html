@@ -1,0 +1,70 @@
+<ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark">
+    <!-- Brand -->
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="#">
+        <div class="sidebar-brand-icon rotate-n-15">
+            <i class="fas fa-laugh-wink"></i>
+        </div>
+        <div class="sidebar-brand-text mx-3">Cerocodigo<sup>ia</sup></div>
+    </a>
+
+    <hr class="sidebar-divider my-0">
+
+    <!-- Empresa activa -->
+    <div class="sidebar-heading">
+        Empresa
+    </div>
+
+    <li class="nav-item px-3 text-white small">
+        {{ current_company.nombre_comercial|default:"—" }}
+    </li>
+
+    <hr class="sidebar-divider">
+
+    <div class="card" style="margin: 0px 15px;">
+        <div class="card-header" style="padding: 5px 10px;">
+            <h6 class="mb-0">
+                Proceso
+            </h6>
+        </div>
+        <!-- <hr class="sidebar-divider"> -->
+        <ul class="list-group" id="wizard-steps-crear-con-ia">
+            <li class="list-group-item active" data-step="modulos-modelos-step" style="padding: 10px;">
+                1. Módulos y modelos
+            </li>
+
+            <li class="list-group-item" data-step="plantillas-pdf-step" style="padding: 10px;">
+                2. Plantillas recomendadas
+            </li>
+
+            <li class="list-group-item" data-step="reportes-step" style="padding: 10px;">
+                3. Reportes recomendados
+            </li>
+
+            <li class="list-group-item" data-step="dashboard-step" style="padding: 10px;">
+                4. Dashboards recomendados
+            </li>
+
+
+            <li class="list-group-item" data-step="metadata-step" style="padding: 10px;">
+                5. Definición de metadata
+            </li>
+
+            <li class="list-group-item" data-step="application-step" style="padding: 10px;">
+                6. Aplicación de configuración
+            </li>
+
+            <li class="list-group-item" data-step="finish-step" style="padding: 10px;">
+                7. Finalización
+            </li>
+        </ul>
+    </div>
+
+    <hr class="sidebar-divider">
+
+    <hr class="sidebar-divider d-none d-md-block">
+    
+    <!-- Sidebar Toggler (Sidebar) -->
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle"></button>
+    </div>
+</ul>
