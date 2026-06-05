@@ -33,6 +33,8 @@ from core.views.plantillas_prehecho.obtener_analisis_plantilla_view import (obte
 from core.views.plantillas_prehecho.aplicar_plantilla_prehecho_view import (aplicar_plantilla_prehecho_view)
 from core.views.plantillas_prehecho.obtener_metadata_plantilla_view import (obtener_metadata_plantilla_view)
 
+from core.views.generar_con_ia.chat_api_view import chat_api_view
+
 
 app_name = "core"
 
@@ -94,6 +96,8 @@ urlpatterns = [
     path("aplicar-prehecho/<int:plantilla_id>/metadata/", obtener_metadata_plantilla_view, name="obtener_metadata_plantilla"),
     path("aplicar-prehecho/<int:plantilla_id>/apply/", aplicar_plantilla_prehecho_view, name="aplicar_plantilla_prehecho"),
 
+    # Generar con IA - Chat API
+    path("api/generar-con-ia/chat/", chat_api_view, name="chat_api_view"),
     
 
     

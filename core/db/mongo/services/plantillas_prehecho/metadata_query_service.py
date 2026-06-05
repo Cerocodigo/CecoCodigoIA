@@ -51,6 +51,32 @@ class MetadataQueryService:
             collection.find({})
         )
     
+    @staticmethod
+    def get_all_metadata_processed(*,company,):
+        """
+        Retorna todos los documentos
+        metadata existentes.
+        """
+
+        collection = (
+            MetadataQueryService.get_collection(
+                company
+            )
+        )
+
+        col_list = list(collection.find({}))
+
+        proccessed_docs = {}
+        for doc in col_list:
+            doc.pop(
+                "configuracion_ui",
+                None
+            )
+            doc_var = str(doc["variable"])
+            proccessed_docs[doc_var] = doc           
+
+        return proccessed_docs
+    
     # =========================
     # Reset aplicada metadata
     # =========================

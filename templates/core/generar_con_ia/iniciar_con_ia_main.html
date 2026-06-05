@@ -1,0 +1,189 @@
+{% extends "core/base_dashboard.html" %}
+{% load static %}
+
+{% block title %}
+Crear sistema con IA
+{% endblock %}
+
+{% block topbar_title %}
+<h4 class="mb-0 text-gray-800">
+    Crear sistema con IA
+</h4>
+{% endblock %}
+
+{% block sidebar %}
+{% include "core/partials/sidebar_iniciar_con_ia.html" %}
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'core/css/generar_con_ia/iniciar_con_ia_main.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Sidebar pasos -->
+    <!-- Contenido -->
+    <div class="col-md-12">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0" id="content-title">
+                    Chat de configuración
+                </h5>
+            </div>
+
+            <div class="card-body">
+                <!-- ========================= -->
+                <!-- Contenido Chat transversal con IA -->
+                <!-- ========================= -->
+                <div id="chat-ia-container">
+                    <!-- Historial -->
+                    <div id="chat-messages-container" class="chat-messages-container">
+                    </div>
+
+                    <!-- Loading IA -->
+                    <div id="chat-loading-container" class="d-none text-muted small mb-2">
+                        CerocodigoIA está escribiendo...
+                    </div>
+
+                    <!-- ========================= -->
+                    <!-- Contenido Módulos y Modelos -->
+                    <!-- ========================= -->
+                    <div id="modulos-modelos-container" class="d-none mt-3 mb-3">
+                    </div>
+
+                    <!-- ========================= -->
+                    <!-- Contenido Plantillas PDF -->
+                    <!-- ========================= -->
+                    <div id="plantillas-pdf-container" class="d-none mt-3 mb-3">
+                    </div>
+
+                    <!-- ========================= -->
+                    <!-- Contenido Reportes -->
+                    <!-- ========================= -->
+                    <div id="reportes-container" class="d-none mt-3 mb-3">
+                    </div>
+
+                    <!-- ========================= -->
+                    <!-- Contenido Dashboards -->
+                    <!-- ========================= -->
+                    <div id="dashboard-container" class="d-none mt-3 mb-3">
+                    </div>
+
+                    <!-- ========================= -->
+                    <!-- Contenido Metadata -->
+                    <!-- ========================= -->
+                    <div id="metadata-container" class="d-none mt-3 mb-3">
+                    </div>
+
+                    <div class="input-group mb-3">
+                        <textarea class="form-control" placeholder="Escribe tu mensaje..." id="chat-input"
+                            rows="3"></textarea>
+
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="button" id="send-chat-btn">
+                                Enviar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- ========================= -->
+                <!-- Contenido Aplicación de configuración -->
+                <!-- ========================= -->
+                <div id="application-container" class="d-none">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary mb-4" role="status"></div>
+                        <h5 id="application-status-title">
+                            Preparando aplicación...
+                        </h5>
+
+                        <p class="text-muted mb-4" id="application-status-description">
+                            Inicializando proceso...
+                        </p>
+
+                        <div class="progress mb-4">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                id="application-progress-bar" role="progressbar" style="width: 0%;">
+                                0%
+                            </div>
+                        </div>
+
+                        <div class="border rounded p-3 bg-light text-left" style=" max-height: 250px; overflow-y: auto;"
+                            id="application-log-container">
+                            <div class="text-muted">
+                                Esperando inicio...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- ========================= -->
+                <!-- Contenido Finalización -->
+                <!-- ========================= -->
+                <div id="finish-container" class="d-none">
+                </div>
+
+                <!-- ========================= -->
+                <!-- Contenido Acciones -->
+                <!-- ========================= -->
+                <div class="d-flex justify-content-end">
+                    <a href="/dashboard/" class="btn btn-secondary mr-2">
+                        Cancelar
+                    </a>
+                    <!--
+          <button class="btn btn-primary" id="btnContinuar" disabled>
+            Continuar
+          </button> -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- ========================= -->
+<!-- Estado global -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/chat/chat_state.js' %}"></script>
+
+<!-- ========================= -->
+<!-- Chat base -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/chat/chat_ui.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/chat/chat_api.js' %}"></script>
+
+<!-- ========================= -->
+<!-- UI general -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/ui/flow_ui.js' %}"></script>
+
+<!-- ========================= -->
+<!-- Renderers -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/renderer/generic_renderer.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/renderer/modulos_modelos_renderer.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/renderer/selectable_renderer.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/renderer/metadata_renderer.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/renderer/application_renderer.js' %}"></script>
+<script src="{% static 'core/js/generar_con_ia/renderer/finish_renderer.js' %}"></script>
+
+<!-- ========================= -->
+<!-- Eventos chat -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/chat/chat_events.js' %}"></script>
+
+<!-- ========================= -->
+<!-- Wizard Sidebar -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/wizard/wizard_sidebar.js' %}"></script>
+
+<!-- ========================= -->
+<!-- Main -->
+<!-- ========================= -->
+<script src="{% static 'core/js/generar_con_ia/iniciar_con_ia_main.js' %}"></script>
+{% endblock %}

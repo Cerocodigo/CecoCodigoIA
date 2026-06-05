@@ -1,13 +1,44 @@
 let MODULE_DATA = null;
 let PDF_TEMPLATES = null;
+let METADATA = null;
 
 document.addEventListener("DOMContentLoaded", () => {
     const moduleEl = document.getElementById("module-data");
     const templatesEl = document.getElementById("pdf-templates-data");
+    const metadataEl = document.getElementById("metadata-data");
 
     if (moduleEl) MODULE_DATA = JSON.parse(moduleEl.textContent);
     if (templatesEl) PDF_TEMPLATES = JSON.parse(templatesEl.textContent);
+    if (metadataEl) METADATA = JSON.parse(metadataEl.textContent);
+
+    preload_metadata_images();
 });
+
+// ======================================================
+// PRECARGAR METADATA IMAGENES
+// ======================================================
+
+function preload_metadata_images() {
+    const metadata = METADATA || {};
+    Object.values(metadata).forEach(doc => {
+        if (doc.tipo !== "imagen") {
+            return;
+        }
+        if (!doc.valor) {
+            return;
+        }
+        // Evitar duplicados
+        if (document.getElementById(`metadata_preview_${doc.variable}`)) {
+            return;
+        }
+
+        const img = document.createElement("img");
+        img.id = `metadata_preview_${doc.variable}`;
+        img.src = doc.valor;
+        img.style.display = "none";
+        document.body.appendChild(img);
+    });
+}
 
 // ======================================================
 // ENTRY
@@ -133,10 +164,6 @@ function generar_pdf_registro(data) {
     if (Array.isArray(segs.detalle)) {
 
         segs.detalle.forEach(seg => {
-            console.log("------------------------------------------");
-            console.log("Procesando segmento detalle para tabla:", seg.tabla);
-            console.log("------------------------------------------");
-
             const registros = det[seg.tabla];
             if (!registros) return;
 
@@ -370,6 +397,88 @@ function renderSegmento(doc, seg, cab, baseY) {
             const alturaTexto = calcularAlturaTexto(doc,lines,parseFloat(c.tamano || 10));
             maxY = Math.max(maxY, y + alturaTexto);
         }
+    });
+
+    // ======================================================
+    // METADATOS
+    // ======================================================
+    const metadata = METADATA || {};
+    (seg.metadata || []).forEach(m => {
+        // =====================================
+        // Obtener documento metadata
+        // =====================================
+        const metadataDoc = metadata[m.valor];
+        if (!metadataDoc) {
+            console.warn("Metadata no encontrada:",m.valor);
+            return;
+        }
+
+        // =====================================
+        // Obtener valor metadata
+        // =====================================
+        let valor = metadataDoc.valor || "";
+
+        // =====================================
+        // Coordenadas
+        // =====================================
+        let x = parseFloat(m.x);
+        let y = baseY + parseFloat(m.y);
+
+        doc.setFontSize(parseFloat(m.tamano || 10));
+
+        // =====================================
+        // ORIENTACION
+        // =====================================
+        const align = (m.orientacion || "izquierda") === "derecha" ? "right" : "left";
+
+        // =====================================
+        // IMAGEN
+        // =====================================
+        if (metadataDoc.tipo === "imagen") {
+            const img = document.getElementById(`metadata_preview_${m.valor}`);
+
+            if (img && img.src) {
+                const base64 = getBase64ImagePdf(img);
+                const w = parseFloat(m.largoMaximo || 2);
+
+                const h = parseFloat(m.filasMaximas || 2);
+
+                doc.addImage(base64,"PNG",x,y,w,h);
+
+                maxY = Math.max(maxY, y + h);
+            }
+
+            return;
+        }
+
+        // =====================================
+        // TEXTO
+        // =====================================
+
+        const lines = obtenerLineasTexto(
+            doc,
+            valor,
+            m.largoMaximo,
+            m.filasMaximas
+        );
+
+        doc.text(
+            lines,
+            x,
+            y,
+            { align }
+        );
+
+        const alturaTexto = calcularAlturaTexto(
+            doc,
+            lines,
+            parseFloat(m.tamano || 10)
+        );
+
+        maxY = Math.max(
+            maxY,
+            y + alturaTexto
+        );
     });
 
     return (maxY - baseY) + 0.5;

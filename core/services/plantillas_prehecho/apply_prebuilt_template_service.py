@@ -120,12 +120,12 @@ class ApplyPrebuiltTemplateService:
         )
         
 
-        # =========================
-        # Metadata replacements
-        # =========================
-        metadata_replace_result = TemplateMetadataReplaceService.execute(
-            company=company,
-        )
+        # # =========================
+        # # Metadata replacements (Obsoleto, se cambia el enfoque del uso de la metadata)
+        # # =========================
+        # metadata_replace_result = TemplateMetadataReplaceService.execute(
+        #     company=company,
+        # )
 
 
         # =========================
@@ -146,8 +146,5 @@ class ApplyPrebuiltTemplateService:
             ),
             "mysql_seed_result": (
                 mysql_seed_result
-            ),
-            "metadata_replace_result": (
-                metadata_replace_result
             ),
         }

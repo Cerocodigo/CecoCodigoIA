@@ -21,8 +21,6 @@ def iniciar_ia_view(request):
     # Render temporal habría que renderizar un nuevo template específico para este flujo, por ahora reutilizamos el dashboard con un mensaje
     # =========================
     context = {
-        "modulos": [],
-        "pending_join_requests": [],
-        "has_modules": False,
+
     }
-    return render(request, "core/dashboard.html", context)
+    return render(request, "core/generar_con_ia/iniciar_con_ia_main.html", context)

@@ -97,70 +97,87 @@ TIPO_FUNCIONAL_META = {
     "TextoSimple": {
         "bases_validas": {"string", "char", "text"},
         "base_default": "string",
+        "permite_input": True,
     },
     "NumeroSimple": {
         "bases_validas": {"int", "integer", "decimal", "decimal2", "decimal4", "decimal6"},
         "base_default": "decimal2",
+        "permite_input": True,
     },
     "NumeroSecuencial": {
         "bases_validas": {"int", "integer", "pk", "fk"},
         "base_default": "int",
+        "permite_input": False,
     },
     "SistemaFecha": {
         "bases_validas": {"date", "datetime"},
         "base_default": "datetime",
+        "permite_input": False,
     },
     "SistemaUsuario": {
         "bases_validas": {"string"},
         "base_default": "string",
+        "permite_input": False,
     },
     "OpcionMultiple": {
         "bases_validas": {"string"},
         "base_default": "string",
+        "permite_input": True,
     },
     "Referencia": {
         "bases_validas": {"fk", "int", "integer", "string"},
         "base_default": "fk",
+        "permite_input": True,
     },
     "ReferenciaBuscador": {
         "bases_validas": {"fk", "int", "integer", "string"},
         "base_default": "fk",
+        "permite_input": True,
     },
     "ReferenciaAdjunto": {
         "bases_validas": {"string", "decimal", "decimal2", "decimal4", "decimal6"},
         "base_default": "string",
+        "permite_input": True,
     },
     "QueryBaseDatos": {
         "bases_validas": {"string", "decimal", "decimal2", "decimal4", "decimal6"},
         "base_default": "string",
+        "permite_input": True,
     },
     "Operacion": {
         "bases_validas": {"decimal", "decimal2", "decimal4", "decimal6"},
         "base_default": "decimal2",
+        "permite_input": False,
     },
     "FormatoTexto": {
         "bases_validas": {"string"},
         "base_default": "string",
+        "permite_input": False,
     },
     "Condicional": {
         "bases_validas": {"string"},
         "base_default": "string",
+        "permite_input": False,
     },
     "Archivo": {
         "bases_validas": {"string"},
         "base_default": "string",
+        "permite_input": True,
     },
     "FormulaDetalle": {
         "bases_validas": {"decimal", "decimal2", "decimal4", "decimal6", "int", "integer"},
         "base_default": "decimal2",
+        "permite_input": False,
     },
     "FechaRegistro": {
         "bases_validas": {'date', 'datetime'},
         "base_default": "date",
+        "permite_input": False,
     },
     "LlaveExterna": {
         "bases_validas": {'int', 'fk'},
         "base_default": "fk",
+        "permite_input": False,
     },
     
 

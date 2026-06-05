@@ -158,10 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 "strategy",
                 selectedStrategy.value
             );
-            console.log(
-                "Metadata recopilada:",
-                formData
-            );
+
 
             await startApplicationStep(formData);
 

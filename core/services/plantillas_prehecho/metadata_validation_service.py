@@ -43,10 +43,10 @@ class MetadataValidationService:
     # =========================
     METADATA_REQUIRED_FIELDS = [
         "tipo",
-        "coleccion_aplicar",
-        "condicion_aplicar",
-        "campo_aplicar",
-        "elemento_aplicar",
+        # "coleccion_aplicar",
+        # "condicion_aplicar",
+        # "campo_aplicar",
+        # "elemento_aplicar",
     ]
 
     # =========================
@@ -302,63 +302,63 @@ class MetadataValidationService:
                 "metadata.tipo no puede estar vacío"
             )
 
-        # =========================
-        # coleccion_aplicar
-        # =========================
-        coleccion_aplicar = metadata.get(
-            "coleccion_aplicar"
-        )
+        # # =========================
+        # # coleccion_aplicar
+        # # =========================
+        # coleccion_aplicar = metadata.get(
+        #     "coleccion_aplicar"
+        # )
 
-        if not isinstance(coleccion_aplicar, str):
-            raise ValidationError(
-                "metadata.coleccion_aplicar debe ser string"
-            )
+        # if not isinstance(coleccion_aplicar, str):
+        #     raise ValidationError(
+        #         "metadata.coleccion_aplicar debe ser string"
+        #     )
 
-        if not coleccion_aplicar.strip():
-            raise ValidationError(
-                "metadata.coleccion_aplicar no puede estar vacío"
-            )
+        # if not coleccion_aplicar.strip():
+        #     raise ValidationError(
+        #         "metadata.coleccion_aplicar no puede estar vacío"
+        #     )
 
-        # =========================
-        # condicion_aplicar
-        # =========================
-        condicion_aplicar = metadata.get(
-            "condicion_aplicar"
-        )
+        # # =========================
+        # # condicion_aplicar
+        # # =========================
+        # condicion_aplicar = metadata.get(
+        #     "condicion_aplicar"
+        # )
 
-        if not isinstance(condicion_aplicar, dict):
-            raise ValidationError(
-                "metadata.condicion_aplicar debe ser dict"
-            )
+        # if not isinstance(condicion_aplicar, dict):
+        #     raise ValidationError(
+        #         "metadata.condicion_aplicar debe ser dict"
+        #     )
 
-        # =========================
-        # campo_aplicar
-        # =========================
-        campo_aplicar = metadata.get(
-            "campo_aplicar"
-        )
+        # # =========================
+        # # campo_aplicar
+        # # =========================
+        # campo_aplicar = metadata.get(
+        #     "campo_aplicar"
+        # )
 
-        if not isinstance(campo_aplicar, str):
-            raise ValidationError(
-                "metadata.campo_aplicar debe ser string"
-            )
+        # if not isinstance(campo_aplicar, str):
+        #     raise ValidationError(
+        #         "metadata.campo_aplicar debe ser string"
+        #     )
 
-        # Puede venir vacío
-        # "" o "*" = aplicar globalmente
+        # # Puede venir vacío
+        # # "" o "*" = aplicar globalmente
 
-        # =========================
-        # elemento_aplicar
-        # =========================
-        elemento_aplicar = metadata.get(
-            "elemento_aplicar"
-        )
+        # # =========================
+        # # elemento_aplicar
+        # # =========================
+        # elemento_aplicar = metadata.get(
+        #     "elemento_aplicar"
+        # )
 
-        if not isinstance(elemento_aplicar, str):
-            raise ValidationError(
-                "metadata.elemento_aplicar debe ser string"
-            )
+        # if not isinstance(elemento_aplicar, str):
+        #     raise ValidationError(
+        #         "metadata.elemento_aplicar debe ser string"
+        #     )
 
-        # Puede venir vacío
+        # # Puede venir vacío
 
     # =========================
     # Validar reglas validaciones
