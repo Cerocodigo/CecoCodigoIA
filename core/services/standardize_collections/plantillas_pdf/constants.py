@@ -14,6 +14,7 @@ PDF_TEMPLATE_REQUIRED_FIELDS = {
     "modelo_id",
     "pagina",
     "segmentos",
+    "activo",
 }
 
 # ==================================================
@@ -38,9 +39,23 @@ SEGMENTS_REQUIRED_FIELDS = {
 
 # ==================================================
 # BLOCK REQUIRED
+# Cabecera
 # ==================================================
 BLOCK_REQUIRED_FIELDS = {
     "alturaInicial",
+    "etiquetas",
+    "metadata",
+    "graficos",
+    "campos",
+}
+
+# ==================================================
+# PIE BLOCK REQUIRED
+# Pie tiene positionFixed adicional
+# ==================================================
+PIE_BLOCK_REQUIRED_FIELDS = {
+    "alturaInicial",
+    "positionFixed",
     "etiquetas",
     "metadata",
     "graficos",
@@ -120,37 +135,6 @@ COLUMN_REQUIRED_FIELDS = {
 }
 
 # ==================================================
-# PAGE DEFAULTS
-# ==================================================
-PAGE_DEFAULTS = {
-    "unidades": "cm",
-    "ancho": 21,
-    "largo": 29.7,
-    "formatNombre": [],
-    "letra": 10,
-}
-
-# ==================================================
-# BLOCK DEFAULTS
-# ==================================================
-BLOCK_DEFAULTS = {
-    "alturaInicial": 1,
-    "etiquetas": [],
-    "metadata": [],
-    "graficos": [],
-    "campos": [],
-}
-
-# ==================================================
-# DETAIL BLOCK DEFAULTS
-# ==================================================
-DETAIL_BLOCK_DEFAULTS = {
-    "alturaInicial": 1,
-    "tabla": "",
-    "columnas": [],
-}
-
-# ==================================================
 # ALIGNMENTS
 # ==================================================
 VALID_ORIENTATIONS = {
@@ -172,21 +156,59 @@ VALID_GRAPH_TYPES = {
 # ==================================================
 VALID_FIELD_TYPES = {
     "Texto",
-    "Numero",
-    "Decimal",
     "Fecha",
+    "Numero",
+    "CerosFijos",
+    "Imagen",
 }
 
 # ==================================================
-# PDF FIELD FORMAT
+# PDF FIELD FORMATS
 # ==================================================
 VALID_FIELD_FORMATS = {
     "Texto",
+    "Dia",
+    "Mes",
+    "Anio",
+    "Letras_larga",
+    "Letras",
+    "Normal",
+    "DDMMAAAA",
+    "LetrasMayusculas",
+    "Cheque",
     "Numero",
-    "Decimal",
-    "Fecha",
-    "Moneda",
+    "Miles",
+    "Dolar",
+    "Euro",
     "Porcentaje",
+    "Porcentaje_full",
+}
+
+PDF_FIELD_FORMATS_BY_TYPE = {
+    "Texto": {
+        "Texto",
+    },
+    "Fecha": {
+        "Dia",
+        "Mes",
+        "Anio",
+        "Letras_larga",
+        "Letras",
+        "Normal",
+        "DDMMAAAA",
+        "LetrasMayusculas",
+        "Cheque",
+    },
+    "Numero": {
+        "Numero",
+        "Miles",
+        "Dolar",
+        "Euro",
+        "Porcentaje",
+        "Porcentaje_full",
+    },
+    "CerosFijos": set(),
+    "Imagen": set(),
 }
 
 # ==================================================
@@ -199,19 +221,69 @@ VALID_PAGE_UNITS = {
 }
 
 # ==================================================
-# ROOT DEFAULTS
+# PAGE DEFAULTS
 # ==================================================
-PDF_TEMPLATE_DEFAULTS = {
-    "descripcion": "",
+PAGE_DEFAULTS = {
+    "unidades": "cm",
+    "ancho": 21,
+    "largo": 27,
+    "formatNombre": [],
+    "letra": 10,
+}
+
+# ==================================================
+# BLOCK DEFAULTS
+# ==================================================
+BLOCK_DEFAULTS = {
+    "alturaInicial": 1,
+    "etiquetas": [],
+    "metadata": [],
+    "graficos": [],
+    "campos": [],
+}
+
+# ==================================================
+# PIE BLOCK DEFAULTS
+# ==================================================
+PIE_BLOCK_DEFAULTS = {
+    "alturaInicial": 1,
+    "positionFixed": True,
+    "etiquetas": [],
+    "metadata": [],
+    "graficos": [],
+    "campos": [],
+}
+
+# ==================================================
+# DETAIL BLOCK DEFAULTS
+# ==================================================
+DETAIL_BLOCK_DEFAULTS = {
+    "alturaInicial": 1,
+    "tabla": "",
+    "columnas": [],
 }
 
 # ==================================================
 # SEGMENTS DEFAULTS
 # ==================================================
 SEGMENTS_DEFAULTS = {
-    "cabecera": {},
+    "cabecera": BLOCK_DEFAULTS.copy(),
     "detalle": [],
-    "pie": {},
+    "pie": PIE_BLOCK_DEFAULTS.copy(),
+}
+
+# ==================================================
+# ROOT DEFAULTS
+# ==================================================
+PDF_TEMPLATE_DEFAULTS = {
+    "_id": "",
+    "nombre": "",
+    "descripcion": "",
+    "modulo": "",
+    "modelo_id": "",
+    "pagina": PAGE_DEFAULTS.copy(),
+    "segmentos": SEGMENTS_DEFAULTS.copy(),
+    "activo": True,
 }
 
 # ==================================================

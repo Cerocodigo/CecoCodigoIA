@@ -8,14 +8,6 @@ class AISession:
     """
     Representa el estado completo del asistente
     de generación guiada por IA.
-
-    Este objeto NO persiste directamente.
-
-    La persistencia se realiza mediante:
-    - session_serializer.py
-    - session_loader.py
-
-    utilizando Django Session.
     """
 
     # ==================================================
@@ -34,6 +26,15 @@ class AISession:
     # ==================================================
     conversation: list = field(
         default_factory=list
+    )
+
+    # ==================================================
+    # CONTROL ITERATIVO DE MODELOS POR MÓDULO
+    # ==================================================
+    model_module_index: int = 0
+
+    current_model_module: dict = field(
+        default_factory=dict
     )
 
     # ==================================================

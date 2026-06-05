@@ -12,11 +12,13 @@ class PlantillasPDFPromptBuilder:
     Construye prompts para generación de plantillas PDF.
     """
 
+    TEMPLATES_PER_MODULE = 2
+
     PDF_TEMPLATE_EXAMPLE = {
         "_id": "plantilla_ventas_facturas",
         "nombre": "PDF: Factura de Venta",
         "descripcion": "Documento PDF de facturación de ventas",
-        "modulo": "ventas",
+        "modulo": "ventas_facturas",
         "modelo_id": "ventas_facturas",
         "pagina": {
             "unidades": "cm",
@@ -24,7 +26,7 @@ class PlantillasPDFPromptBuilder:
             "largo": 27,
             "formatNombre": [
                 "Secuencial",
-                "Cliente",
+                "ClienteRazonSocial",
             ],
             "letra": 9,
         },
@@ -40,9 +42,9 @@ class PlantillasPDFPromptBuilder:
                         "orientacion": "izquierda",
                     },
                     {
-                        "valor": "Fecha:",
+                        "valor": "No:",
                         "x": 1,
-                        "y": 3,
+                        "y": 2.5,
                         "tamano": 9,
                         "orientacion": "izquierda",
                     },
@@ -52,16 +54,16 @@ class PlantillasPDFPromptBuilder:
                         "valor": "empresa_logo",
                         "x": 1,
                         "y": 1,
-                        "tamano": 10,
+                        "tamano": 12,
                         "orientacion": "izquierda",
                     }
                 ],
                 "graficos": [
                     {
                         "tipo": "cuadrado",
-                        "rgb": "0,0,0",
+                        "rgb": "255,0,0",
                         "x": 1,
-                        "y": 2,
+                        "y": 1.5,
                         "ancho": 19,
                         "alto": 0.1,
                     }
@@ -79,11 +81,11 @@ class PlantillasPDFPromptBuilder:
                         "orientacion": "izquierda",
                     },
                     {
-                        "campo": "Fecha",
+                        "campo": "FechaEmision",
                         "tipo": "Fecha",
                         "formato": "Normal",
                         "x": 4,
-                        "y": 3,
+                        "y": 3.5,
                         "largoMaximo": 6,
                         "filasMaximas": 1,
                         "tamano": 9,
@@ -97,22 +99,22 @@ class PlantillasPDFPromptBuilder:
                     "tabla": "ventas_facturas_detalle",
                     "columnas": [
                         {
-                            "cabecera": "Producto",
-                            "campo": "Producto",
+                            "cabecera": "Código",
+                            "campo": "ItemCodigo",
                             "tipo": "Texto",
                             "formato": "Texto",
                             "x": 1,
-                            "largoMaximo": 8,
+                            "largoMaximo": 4,
                             "tamano": 8,
                             "orientacion": "izquierda",
                         },
                         {
-                            "cabecera": "Cantidad",
+                            "cabecera": "Cant",
                             "campo": "Cantidad",
                             "tipo": "Numero",
                             "formato": "Numero",
                             "x": 10,
-                            "largoMaximo": 3,
+                            "largoMaximo": 2,
                             "tamano": 8,
                             "orientacion": "derecha",
                         },
@@ -126,21 +128,30 @@ class PlantillasPDFPromptBuilder:
                     {
                         "valor": "Total:",
                         "x": 12,
-                        "y": 1,
+                        "y": 1.5,
                         "tamano": 10,
                         "orientacion": "izquierda",
                     }
                 ],
                 "metadata": [],
-                "graficos": [],
+                "graficos": [
+                    {
+                        "tipo": "cuadrado",
+                        "rgb": "255,0,0",
+                        "x": 1,
+                        "y": 0,
+                        "ancho": 19,
+                        "alto": 0.5,
+                    }
+                ],
                 "campos": [
                     {
                         "campo": "Total",
                         "tipo": "Numero",
                         "formato": "Dolar",
                         "x": 18,
-                        "y": 1,
-                        "largoMaximo": 4,
+                        "y": 1.5,
+                        "largoMaximo": 3,
                         "filasMaximas": 1,
                         "tamano": 10,
                         "orientacion": "derecha",
@@ -158,31 +169,12 @@ class PlantillasPDFPromptBuilder:
         approved_models,
     ):
         expected_count = cls._expected_count(
-            approved_models
+            approved_modules
         )
 
-        modules = pformat(
-            approved_modules,
-            width=120,
-            sort_dicts=False,
-        )
-
-        models = pformat(
-            approved_models,
-            width=120,
-            sort_dicts=False,
-        )
-
-        meta = pformat(
-            PLANTILLAS_PDF_META,
-            width=120,
-            sort_dicts=False,
-        )
-
-        example = pformat(
-            cls.PDF_TEMPLATE_EXAMPLE,
-            width=120,
-            sort_dicts=False,
+        modules_with_models = cls._build_modules_with_models(
+            approved_modules=approved_modules,
+            approved_models=approved_models,
         )
 
         return f"""
@@ -191,55 +183,53 @@ class PlantillasPDFPromptBuilder:
 
             OBJETIVO
 
-            Generar propuestas de plantillas PDF completas y válidas
-            para los modelos aprobados.
+            Generar plantillas PDF completas y válidas para cada módulo aprobado.
 
-            MÓDULOS APROBADOS
+            REGLA PRINCIPAL
 
-            {modules}
+            Una plantilla PDF pertenece a un MÓDULO, no a un modelo individual.
 
-            MODELOS APROBADOS
+            Un módulo puede tener:
+            - un modelo cabecera
+            - cero o más modelos detalle
 
-            {models}
+            La plantilla PDF debe usar:
+            - campos del modelo cabecera en segmentos.cabecera.campos
+            - campos de modelos detalle en segmentos.detalle[].columnas
+            - campos resumen o totales en segmentos.pie.campos, si existen
+
+            MÓDULOS CON SUS MODELOS
+
+            {pformat(modules_with_models, width=120, sort_dicts=False)}
 
             METADATA OFICIAL plantillas_pdf
 
-            {meta}
+            {pformat(PLANTILLAS_PDF_META, width=120, sort_dicts=False)}
 
             EJEMPLO ESTRUCTURAL VÁLIDO
 
-            {example}
+            {pformat(cls.PDF_TEMPLATE_EXAMPLE, width=120, sort_dicts=False)}
 
-            REGLA DE CANTIDAD OBLIGATORIA
+            CANTIDAD OBLIGATORIA
 
-            Debes generar EXACTAMENTE 3 plantillas PDF por cada modelo aprobado.
+            Debes generar EXACTAMENTE 2 plantillas PDF por cada módulo aprobado.
 
-            Cantidad de modelos aprobados:
-            {len(approved_models or [])}
+            Cantidad de módulos aprobados:
+            {len(approved_modules or [])}
 
             Cantidad total obligatoria:
             {expected_count}
 
-            Si existen 4 modelos aprobados, debes devolver 12 plantillas.
-            Si existen 3 modelos aprobados, debes devolver 9 plantillas.
-            Si existen 1 modelo aprobado, debes devolver 3 plantillas.
+            VARIANTES POR MÓDULO
 
-            REGLAS OBLIGATORIAS
+            Para cada módulo genera exactamente:
+            - Diseño clásico
+            - Diseño compacto
 
-            1. Cada elemento de proposed_pdf_templates debe tener:
+            ESTRUCTURA ROOT OBLIGATORIA
 
-            {{
-                "nombre": "...",
-                "descripcion": "...",
-                "pdf_template": {{
-                    ...
-                }}
-            }}
+            Cada pdf_template debe incluir exactamente:
 
-            2. pdf_template debe cumplir la estructura oficial
-            de la colección plantillas_pdf.
-
-            3. Cada pdf_template debe incluir:
             - _id
             - nombre
             - descripcion
@@ -249,44 +239,105 @@ class PlantillasPDFPromptBuilder:
             - segmentos
             - activo
 
-            4. No inventes modelos que no existan.
+            REGLAS DE RELACIÓN
 
-            5. No inventes campos que no existan
-            en el modelo correspondiente.
+            - pdf_template.modulo debe ser el _id del módulo.
+            - pdf_template.modelo_id debe ser el _id del modelo cabecera del módulo.
+            - No generes plantillas para modelos detalle por separado.
+            - No inventes modelos.
+            - No inventes campos.
+            - No inventes tablas detalle.
 
-            6. Usa modelo_id igual al _id del modelo aprobado.
+            REGLAS DE SEGMENTOS
 
-            7. Usa modulo igual al modulo del modelo aprobado.
+            segmentos debe contener exactamente:
 
-            8. Para cada modelo aprobado, genera 3 variantes:
-            - Diseño clásico
-            - Diseño moderno
-            - Diseño compacto
+            - cabecera
+            - detalle
+            - pie
 
-            9. Las tres variantes deben tener los mismos datos,
-            pero distribución visual diferente.
+            cabecera debe contener exactamente:
 
-            10. Las diferencias deben estar en:
-            - ubicación de etiquetas
-            - ubicación de campos
-            - organización de cabecera
-            - organización de pie
-            - líneas o gráficos decorativos
-            - densidad visual
+            - alturaInicial
+            - etiquetas
+            - metadata
+            - graficos
+            - campos
 
-            11. Usa segmentos.detalle únicamente cuando existan
-            modelos detalle relacionados o campos que representen líneas.
+            pie debe contener exactamente:
 
-            12. Si el modelo es detalle, genera una plantilla simple
-            orientada a listado o comprobante interno.
+            - alturaInicial
+            - positionFixed
+            - etiquetas
+            - metadata
+            - graficos
+            - campos
 
-            13. Usa posiciones x/y realistas en centímetros.
+            detalle debe ser una lista.
 
-            14. No uses markdown.
+            Si el módulo no tiene detalles:
+            "detalle": []
 
-            15. No expliques.
+            Si el módulo tiene detalles, cada bloque debe contener:
 
-            FORMATO DE RESPUESTA OBLIGATORIO
+            - alturaInicial
+            - tabla
+            - columnas
+
+            TIPOS PDF VÁLIDOS
+
+            - Texto
+            - Fecha
+            - Numero
+            - CerosFijos
+            - Imagen
+
+            FORMATOS PDF VÁLIDOS POR TIPO
+
+            Texto:
+            - Texto
+
+            Fecha:
+            - Dia
+            - Mes
+            - Anio
+            - Letras_larga
+            - Letras
+            - Normal
+            - DDMMAAAA
+            - LetrasMayusculas
+            - Cheque
+
+            Numero:
+            - Numero
+            - Miles
+            - Dolar
+            - Euro
+            - Porcentaje
+            - Porcentaje_full
+
+            CerosFijos:
+            - usa como formato un texto que represente la cantidad de ceros requeridos
+
+            Imagen:
+            - usa formato vacío ""
+
+            ORIENTACIONES VÁLIDAS
+
+            - izquierda
+            - derecha
+
+            FORMATOS PROHIBIDOS
+
+            No uses:
+            - Moneda
+            - Decimal
+            - Money
+            - Currency
+            - Date
+            - Number
+
+            FORMATO OBLIGATORIO DE RESPUESTA
 
             {{
                 "success": true,
@@ -298,7 +349,37 @@ class PlantillasPDFPromptBuilder:
                             "nombre": "...",
                             "descripcion": "...",
                             "pdf_template": {{
-                                ...
+                                "_id": "...",
+                                "nombre": "...",
+                                "descripcion": "...",
+                                "modulo": "...",
+                                "modelo_id": "...",
+                                "pagina": {{
+                                    "unidades": "cm",
+                                    "ancho": 21,
+                                    "largo": 27,
+                                    "formatNombre": [],
+                                    "letra": 9
+                                }},
+                                "segmentos": {{
+                                    "cabecera": {{
+                                        "alturaInicial": 1,
+                                        "etiquetas": [],
+                                        "metadata": [],
+                                        "graficos": [],
+                                        "campos": []
+                                    }},
+                                    "detalle": [],
+                                    "pie": {{
+                                        "alturaInicial": 1,
+                                        "positionFixed": false,
+                                        "etiquetas": [],
+                                        "metadata": [],
+                                        "graficos": [],
+                                        "campos": []
+                                    }}
+                                }},
+                                "activo": true
                             }}
                         }}
                     ]
@@ -306,10 +387,11 @@ class PlantillasPDFPromptBuilder:
                 "transition": "stay"
             }}
 
-            La respuesta debe contener EXACTAMENTE {expected_count} elementos
-            en data.proposed_pdf_templates.
+            data.proposed_pdf_templates debe contener EXACTAMENTE {expected_count} elementos.
 
-            Devuelve únicamente JSON válido.
+            NO uses markdown.
+            NO expliques.
+            NO agregues texto fuera del JSON.
             """.strip()
 
     @classmethod
@@ -322,7 +404,12 @@ class PlantillasPDFPromptBuilder:
         current_count,
     ):
         expected_count = cls._expected_count(
-            approved_models
+            approved_modules
+        )
+
+        modules_with_models = cls._build_modules_with_models(
+            approved_modules=approved_modules,
+            approved_models=approved_models,
         )
 
         return f"""
@@ -339,21 +426,47 @@ class PlantillasPDFPromptBuilder:
 
             REGLA
 
-            Debes generar EXACTAMENTE 3 plantillas PDF por cada modelo aprobado.
+            Debes generar EXACTAMENTE 2 plantillas PDF por cada módulo aprobado.
 
-            MODELOS APROBADOS
+            Una plantilla PDF pertenece al módulo completo,
+            usando cabecera y detalles disponibles.
 
-            {pformat(approved_models, width=120, sort_dicts=False)}
+            MÓDULOS CON SUS MODELOS
 
-            MÓDULOS APROBADOS
-
-            {pformat(approved_modules, width=120, sort_dicts=False)}
+            {pformat(modules_with_models, width=120, sort_dicts=False)}
 
             RESPUESTA ANTERIOR
 
             {pformat(current_response, width=120, sort_dicts=False)}
 
-            Corrige la respuesta completa.
+            Mantén la estructura exacta de plantillas_pdf.
+
+            Usa únicamente estos tipos:
+            - Texto
+            - Fecha
+            - Numero
+            - CerosFijos
+            - Imagen
+
+            Usa únicamente estos formatos:
+            - Texto
+            - Dia
+            - Mes
+            - Anio
+            - Letras_larga
+            - Letras
+            - Normal
+            - DDMMAAAA
+            - LetrasMayusculas
+            - Cheque
+            - Numero
+            - Miles
+            - Dolar
+            - Euro
+            - Porcentaje
+            - Porcentaje_full
+
+            No uses Moneda ni Decimal.
 
             FORMATO OBLIGATORIO
 
@@ -369,16 +482,58 @@ class PlantillasPDFPromptBuilder:
 
             data.proposed_pdf_templates debe contener EXACTAMENTE {expected_count} elementos.
 
-            No uses markdown.
-            No expliques.
-            Devuelve únicamente JSON válido.
+            NO uses markdown.
+            NO expliques.
+            NO agregues texto fuera del JSON.
             """.strip()
 
-    @staticmethod
+    @classmethod
     def _expected_count(
-        approved_models,
+        cls,
+        approved_modules,
     ):
-        if not isinstance(approved_models, list):
+        if not isinstance(approved_modules, list):
             return 0
 
-        return len(approved_models) * 3
+        return len(approved_modules) * cls.TEMPLATES_PER_MODULE
+
+    @classmethod
+    def _build_modules_with_models(
+        cls,
+        approved_modules,
+        approved_models,
+    ):
+        modules = approved_modules or []
+        models = approved_models or []
+
+        result = []
+
+        for module in modules:
+            if not isinstance(module, dict):
+                continue
+
+            module_id = module.get("_id")
+
+            module_models = [
+                model
+                for model in models
+                if isinstance(model, dict)
+                and model.get("modulo") == module_id
+            ]
+
+            cabecera = None
+            detalles = []
+
+            for model in module_models:
+                if model.get("rol") == "cabecera" and cabecera is None:
+                    cabecera = model
+                elif model.get("rol") == "detalle":
+                    detalles.append(model)
+
+            result.append({
+                "modulo": module,
+                "cabecera": cabecera,
+                "detalles": detalles,
+            })
+
+        return result

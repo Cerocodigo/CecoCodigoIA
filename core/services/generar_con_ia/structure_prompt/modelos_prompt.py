@@ -27,12 +27,13 @@ class ModelosPromptBuilder:
 
     # ==========================================================
     # FASE 1
-    # PROPUESTA DE MODELOS Y CAMPOS
+    # PROPUESTA DE MODELOS Y CAMPOS POR MÓDULO
     # ==========================================================
     @staticmethod
     def build_models_proposal_prompt(
         business_description: str,
         approved_modules: list,
+        current_module: dict,
     ) -> str:
 
         return f"""
@@ -40,92 +41,108 @@ class ModelosPromptBuilder:
 
             OBJETIVO
 
-            Proponer las tablas y campos que tendrá el sistema.
+            Proponer los modelos y campos ÚNICAMENTE para el módulo actual.
 
-            IMPORTANTE
-
+            Esta propuesta será revisada por el usuario antes de generar
+            el JSON final de la colección modelos.
 
             DESCRIPCIÓN DEL NEGOCIO
 
             {business_description}
 
-            MÓDULOS APROBADOS
+            TODOS LOS MÓDULOS APROBADOS
 
             {pformat(approved_modules)}
+
+            MÓDULO ACTUAL
+
+            {pformat(current_module)}
 
             REGLAS FUNCIONALES
 
             {pformat(MODELOS_DOMAIN_RULES)}
 
+            REGLAS OBLIGATORIAS
+
+            - Genera modelos y campos solamente para el MÓDULO ACTUAL.
+
+            - No generes modelos para otros módulos.
+
+            - El campo "modulo" de cada modelo propuesto debe ser exactamente
+              el "_id" del módulo actual.
+
+            - El módulo actual debe tener EXACTAMENTE un modelo con rol "cabecera".
+
+            - El módulo actual nunca puede tener más de un modelo cabecera.
+
+            - Los modelos detalle son opcionales.
+
+            - Si propones modelos detalle, deben depender funcionalmente
+              del modelo cabecera del módulo actual.
+
+            - No conviertas entidades secundarias en cabeceras adicionales.
+
+            - No generes módulos nuevos.
+
+            - Los campos deben ser comprensibles para el usuario.
+
+            - Esta fase NO genera JSON final.
+
+            - Esta fase NO genera configuraciones técnicas.
+
+            FORMATO VISUAL ESPERADO PARA EL USUARIO
+
+            Módulo: nombreModuloActual
+
+            Cabecera: nombreModeloCabecera
+            - Campo 1
+            - Campo 2
+            - Campo N
+
+            Detalle: nombreModeloDetalle
+            - Campo 1
+            - Campo 2
+            - Campo N
 
             EJEMPLO CORRECTO
 
-            Módulo: Facturas
+            Si el módulo actual es ventas:
+
             Cabecera:
-            - Factura_cliente
+            - Factura
 
             Detalles:
-            - Factura_items
-            - Factura_medios_pago
+            - Items
+            - MediosPago
 
-            Módulo: Items
-            Cabecera:
-            - Item
+            EJEMPLO INCORRECTO
 
-            Módulo: Clientes
-            Cabecera:
-            - Cliente
+            Si el módulo actual es ventas:
 
-            Módulo: MediosPago
-            Cabecera:
-            - MedioPago
+            - Factura (cabecera)
+            - Pedido (cabecera)
+            - Cotizacion (cabecera)
 
+            Porque un módulo solo puede tener una cabecera.
 
             RESPUESTA OBLIGATORIA
 
             {{
                 "success": true,
                 "action": "propuesta",
-                "message": "Propuesta inicial de modelos y campos.",
+                "message": "Propuesta inicial de modelos y campos para el módulo actual.",
                 "data": {{
+                    "current_model_module": {pformat(current_module)},
                     "proposed_models": [
                         {{
-                            "modulo": "ventas",
+                            "modulo": "{current_module.get("_id", "") if isinstance(current_module, dict) else ""}",
                             "rol": "cabecera",
-                            "nombre": "Factura",
-                            "descripcion": "Documento principal de venta",
+                            "nombre": "",
+                            "descripcion": "",
                             "campos": [
                                 {{
-                                    "nombre": "Cliente",
-                                    "descripcion": "Cliente de la factura"
-                                }},
-                                {{
-                                    "nombre": "Fecha",
-                                    "descripcion": "Fecha de emisión"
-                                }},
-                                {{
-                                    "nombre": "Estado",
-                                    "descripcion": "Estado del documento"
-                                }}
-                            ]
-                        }},
-                        {{
-                            "modulo": "ventas",
-                            "rol": "detalle",
-                            "nombre": "Items",
-                            "descripcion": "Productos vendidos",
-                            "campos": [
-                                {{
-                                    "nombre": "Producto",
-                                    "descripcion": "Producto vendido"
-                                }},
-                                {{
-                                    "nombre": "Cantidad",
-                                    "descripcion": "Cantidad vendida"
-                                }},
-                                {{
-                                    "nombre": "Precio",
-                                    "descripcion": "Precio unitario"
+                                    "nombre": "",
+                                    "descripcion": ""
                                 }}
                             ]
                         }}
@@ -139,65 +156,87 @@ class ModelosPromptBuilder:
             {pformat(VALID_RESPONSE_CONTRACT)}
 
             NO agregues markdown.
-
             NO agregues explicaciones.
-
             NO agregues texto fuera del JSON.
             """.strip()
-    # ==========================================================
+    
+        # ==========================================================
     # FASE 2
-    # INTERPRETACIÓN DE INTENCIÓN
+    # INTERPRETACIÓN DE INTENCIÓN POR MÓDULO
     # ==========================================================
     @staticmethod
     def build_models_user_intent_prompt(
         user_message: str,
         proposed_models: list,
+        current_module: dict,
     ) -> str:
 
         return f"""
             Eres un clasificador de intención para aprobación de modelos y campos.
 
-            PROPUESTA ACTUAL:
+            MÓDULO ACTUAL
+
+            {pformat(current_module)}
+
+            PROPUESTA ACTUAL DEL MÓDULO
 
             {pformat(proposed_models)}
 
-            RESPUESTA DEL USUARIO:
+            RESPUESTA DEL USUARIO
 
             {user_message}
 
-            INTENCIONES VÁLIDAS:
+            INTENCIONES VÁLIDAS
 
             {sorted(USER_INTENTS)}
 
-            REGLAS DE INTERPRETACIÓN:
+            REGLAS DE INTERPRETACIÓN
 
-            - Si el usuario dice que le gustan, le parecen bien, está conforme,
-              está de acuerdo, acepta, aprueba o confirma, la intención es "aprobar".
+            - Si el usuario dice que le gusta, está conforme,
+              acepta, aprueba, confirma o quiere continuar,
+              la intención es "aprobar".
 
             - Frases como:
+              "me gusta",
               "me gustan",
               "sí",
               "si",
               "ok",
               "dale",
               "continúa",
-              "me parecen bien",
+              "continua",
+              "me parece bien",
               "apruebo",
-              "apruebo los modelos",
-              "apruebo los campos",
-              "están bien"
+              "está bien",
+              "eso necesito",
+              "eso quiero",
+              "perfecto"
               significan aprobación.
 
-            - Si pide agregar, quitar, corregir, cambiar o ajustar campos/modelos,
+            - Si pide agregar, quitar, corregir, cambiar o ajustar
+              modelos o campos del módulo actual,
               la intención es "modificar".
 
-            - Si rechaza la propuesta completa,
+            - Si rechaza la propuesta completa del módulo actual,
               la intención es "rechazar".
 
             - Si solo pregunta,
               la intención es "pregunta".
 
-            RESPUESTA OBLIGATORIA:
+            REGLAS IMPORTANTES
+
+            - approved_models contiene únicamente modelos aprobados
+              del módulo actual.
+
+            - Si aprueba todo, approved_models debe contener toda
+              la propuesta actual.
+
+            - rejected_models contiene únicamente modelos rechazados
+              del módulo actual.
+
+            - changes_requested contiene instrucciones textuales.
+
+            RESPUESTA OBLIGATORIA
 
             {{
                 "success": true,
@@ -212,135 +251,193 @@ class ModelosPromptBuilder:
                 "transition": "stay"
             }}
 
-            REGLAS:
-
-            - approved_models contiene modelos aceptados.
-            - Si aprueba todo, approved_models debe contener toda la propuesta actual.
-            - rejected_models contiene modelos rechazados.
-            - changes_requested contiene instrucciones textuales.
-            - No expliques.
-            - No agregues texto fuera del JSON.
+            NO agregues markdown.
+            NO expliques.
+            NO agregues texto fuera del JSON.
             """.strip()
 
-    # ==========================================================
+        # ==========================================================
     # FASE 3
-    # REVISIÓN DE MODELOS Y CAMPOS
+    # REVISIÓN DE MODELOS Y CAMPOS POR MÓDULO
     # ==========================================================
     @staticmethod
     def build_models_revision_prompt(
         business_description: str,
         approved_modules: list,
+        current_module: dict,
         current_models: list,
         changes_requested: list,
     ) -> str:
 
         return f"""
-            Eres un arquitecto funcional experto.
+            Eres un arquitecto funcional experto en ERP y CeCoCodigoIA.
 
-            DESCRIPCIÓN DEL NEGOCIO:
+            OBJETIVO
+
+            Actualizar la propuesta de modelos y campos
+            ÚNICAMENTE para el módulo actual.
+
+            DESCRIPCIÓN DEL NEGOCIO
 
             {business_description}
 
-            MÓDULOS:
+            TODOS LOS MÓDULOS APROBADOS
 
             {pformat(approved_modules)}
 
-            PROPUESTA ACTUAL:
+            MÓDULO ACTUAL
+
+            {pformat(current_module)}
+
+            PROPUESTA ACTUAL DEL MÓDULO
 
             {pformat(current_models)}
 
-            CAMBIOS SOLICITADOS:
+            CAMBIOS SOLICITADOS POR EL USUARIO
 
             {pformat(changes_requested)}
 
-            OBJETIVO:
+            REGLAS OBLIGATORIAS
 
-            Generar una nueva propuesta de modelos y campos.
+            - Aplica estrictamente los cambios solicitados por el usuario.
 
-            REGLAS:
+            - Trabaja solamente sobre el módulo actual.
 
-            - Mantener modelos y campos válidos.
-            - Aplicar únicamente cambios solicitados.
-            - La respuesta sigue siendo propuesta funcional, no JSON final.
-            - Mantener coherencia funcional.
-            - Cada modelo debe incluir campos.
+            - No agregues modelos de otros módulos.
 
-            RESPUESTA OBLIGATORIA:
+            - No inventes módulos.
+
+            - El campo "modulo" de todos los modelos debe ser exactamente
+              el "_id" del módulo actual.
+
+            - Cada módulo debe tener EXACTAMENTE un modelo cabecera.
+
+            - Un módulo nunca puede tener más de un modelo cabecera.
+
+            - Si el usuario pide quitar detalles, elimina los modelos
+              con rol "detalle". NO los conviertas en cabecera.
+
+            - Si el usuario pide quitar una entidad, elimina el modelo
+              o campo relacionado con esa entidad.
+
+            - Si el usuario pide dejar solo la cabecera principal,
+              elimina todos los detalles.
+
+            - Si después de aplicar cambios queda más de una cabecera,
+              conserva solamente la cabecera principal más importante.
+
+            - Mantén campos útiles del modelo principal.
+
+            - La respuesta sigue siendo propuesta funcional,
+              NO JSON final.
+
+            RESPUESTA OBLIGATORIA
 
             {{
                 "success": true,
                 "action": "propuesta",
-                "message": "Propuesta actualizada de modelos y campos.",
+                "message": "Propuesta actualizada de modelos y campos para el módulo actual.",
                 "data": {{
-                    "proposed_models": []
+                    "current_model_module": {pformat(current_module)},
+                    "proposed_models": [
+                        {{
+                            "modulo": "{current_module.get("_id", "") if isinstance(current_module, dict) else ""}",
+                            "rol": "cabecera",
+                            "nombre": "",
+                            "descripcion": "",
+                            "campos": [
+                                {{
+                                    "nombre": "",
+                                    "descripcion": ""
+                                }}
+                            ]
+                        }}
+                    ]
                 }},
                 "transition": "stay"
             }}
 
+            NO agregues markdown.
+            NO expliques.
             NO agregues texto fuera del JSON.
             """.strip()
 
     # ==========================================================
     # FASE 4
-    # GENERACIÓN JSON FINAL
+    # GENERACIÓN JSON FINAL POR MÓDULO
     # ==========================================================
     @staticmethod
     def build_models_json_generation_prompt(
         business_description: str,
         approved_modules: list,
+        current_module: dict,
         approved_models: list,
     ) -> str:
 
         tipos_funcionales = MODELOS_META.get("tipos_funcionales", {})
         sql_types = MODELOS_META.get("sql_types", {})
 
+        module_id = (
+            current_module.get("_id", "")
+            if isinstance(current_module, dict)
+            else ""
+        )
+
         return f"""
             Eres un arquitecto de datos experto en CeCoCodigoIA.
 
             OBJETIVO
 
-            Convertir la propuesta aprobada
-            en JSON final para colección modelos.
+            Convertir la propuesta aprobada del MÓDULO ACTUAL
+            en JSON final válido para la colección modelos.
 
             DESCRIPCIÓN DEL NEGOCIO
 
             {business_description}
 
-            MÓDULOS APROBADOS
+            TODOS LOS MÓDULOS APROBADOS
 
             {pformat(approved_modules)}
 
-            MODELOS APROBADOS
+            MÓDULO ACTUAL
+
+            {pformat(current_module)}
+
+            MODELOS Y CAMPOS APROBADOS PARA EL MÓDULO ACTUAL
 
             {pformat(approved_models)}
 
             REGLAS OBLIGATORIAS
 
-            - Cada módulo debe tener EXACTAMENTE un modelo cabecera.
+            - Genera JSON final solamente para el módulo actual.
 
-            - Un módulo nunca puede tener dos modelos cabecera.
-
-            - Los modelos detalle son opcionales.
-
-            - Todo modelo detalle debe depender
-            funcionalmente del modelo cabecera.
+            - No generes modelos para otros módulos.
 
             - No inventes módulos.
 
-            - No inventes modelos.
+            - No inventes modelos no aprobados por el usuario.
 
-            - No elimines modelos aprobados.
+            - No elimines modelos aprobados por el usuario.
 
-            - No elimines campos aprobados.
+            - No elimines campos aprobados por el usuario.
+
+            - El campo root "modulo" de cada modelo debe ser exactamente:
+              "{module_id}"
+
+            - Cada módulo debe tener EXACTAMENTE un modelo cabecera.
+
+            - El módulo actual nunca puede tener más de un modelo cabecera.
+
+            - Los modelos detalle son opcionales.
+
+            - Todo modelo detalle debe depender funcionalmente
+              del modelo cabecera.
 
             - Los nombres técnicos deben estar en formato slug.
 
             - tabla debe estar en formato slug.
 
             - _id debe estar en formato slug.
-
-            - modulo debe contener el identificador técnico
-            del módulo correspondiente.
 
             TIPOS_BASE PERMITIDOS
 
@@ -350,14 +447,9 @@ class ModelosPromptBuilder:
 
             {pformat(tipos_funcionales)}
 
-            Nota: En los tipos funcionales, el "permite_input" indica si el campo puede ser ingresado por el usuario o si es generado automáticamente por el sistema. Tenlo en consideración al asignar tipos funcionales a los campos.
-            
-
             REGLAS DE GENERACIÓN FUNCIONAL
 
             Utiliza los tipos funcionales según el significado del campo.
-
-            Ejemplos obligatorios:
 
             - Fecha -> SistemaFecha
             - FechaRegistro -> FechaRegistro
@@ -380,24 +472,7 @@ class ModelosPromptBuilder:
             - Iva -> Operacion
             - Descuento -> Operacion
 
-            - Campos derivados de una referencia
-              deben usar ReferenciaAdjunto.
-
-            Ejemplo:
-
-            Cliente
-            ClienteNombre
-            ClienteEmail
-            ClienteDireccion
-
-            Donde:
-
-            Cliente -> ReferenciaBuscador
-
-            ClienteNombre -> ReferenciaAdjunto
-            ClienteEmail -> ReferenciaAdjunto
-            ClienteDireccion -> ReferenciaAdjunto
-
+            - Campos derivados de una referencia deben usar ReferenciaAdjunto.
 
             REGLAS DE PK
 
@@ -405,19 +480,23 @@ class ModelosPromptBuilder:
 
             - pk debe contener el nombre de un campo existente.
 
-            - El campo utilizado como pk debe tener:
-
-                tipo_base = "pk"
-
-                tipo_funcional = "NumeroSecuencial"
+            - El campo usado como pk debe tener:
+                "tipo_base": "pk"
+                "tipo_funcional": "NumeroSecuencial"
 
             - pk nunca puede ser un número.
 
             REGLAS DE FK
 
-            - Solo los modelos detalle pueden tener propiedad fk.
+            - Solo los modelos detalle pueden tener propiedad root "fk".
 
-            - El fk debe apuntar al modelo cabecera.
+            - El fk debe apuntar al modelo cabecera del módulo actual.
+
+            - El campo fk debe existir también dentro de "campos".
+
+            - El campo fk debe usar:
+                "tipo_base": "string"
+                "tipo_funcional": "ReferenciaAdjunto"
 
             REGLAS DE CAMPOS
 
@@ -441,8 +520,6 @@ class ModelosPromptBuilder:
             - gap_top
 
             CONFIGURACIONES OBLIGATORIAS
-
-            Algunos tipos funcionales requieren configuraciones específicas.
 
             NumeroSecuencial:
             {{
@@ -501,36 +578,12 @@ class ModelosPromptBuilder:
 
             DEFINICIÓN DE CABECERA
 
-            Un modelo cabecera representa
-            el documento principal del módulo.
-
-            Ejemplos:
-
-            ventas
-            -> Factura (cabecera)
-
-            compras
-            -> OrdenCompra (cabecera)
-
-            inventario
-            -> MovimientoInventario (cabecera)
+            Un modelo cabecera representa la entidad/documento principal
+            del módulo actual.
 
             DEFINICIÓN DE DETALLE
 
-            Un detalle depende de una cabecera.
-
-            Ejemplos:
-
-            Factura
-                -> Items
-                -> MediosPago
-
-            OrdenCompra
-                -> Productos
-
-            Si existen varios modelos principales
-            dentro de un mismo módulo,
-            debes elegir solamente uno como cabecera.
+            Un detalle depende de la cabecera del módulo actual.
 
             EJEMPLO CORRECTO DE CABECERA
 
@@ -554,47 +607,6 @@ class ModelosPromptBuilder:
                             "incremento": 1
                         }},
                         "orden": 1,
-                        "col": 12,
-                        "area": "Main-Arriba",
-                        "valor_default": 0,
-                        "placeholder": "",
-                        "ayuda": "",
-                        "break": false,
-                        "gap": "0",
-                        "gap_top": "0"
-                    }},
-                    {{
-                        "visible": true,
-                        "nombre": "Fecha",
-                        "etiqueta": "Fecha",
-                        "tipo_base": "datetime",
-                        "tipo_funcional": "SistemaFecha",
-                        "requerido": true,
-                        "configuracion": {{}},
-                        "orden": 2,
-                        "col": 12,
-                        "area": "Main-Arriba",
-                        "valor_default": "1900-01-01 00:00:00",
-                        "placeholder": "",
-                        "ayuda": "",
-                        "break": false,
-                        "gap": "0",
-                        "gap_top": "0"
-                    }},
-                    {{
-                        "visible": true,
-                        "nombre": "Cliente",
-                        "etiqueta": "Cliente",
-                        "tipo_base": "fk",
-                        "tipo_funcional": "ReferenciaBuscador",
-                        "requerido": true,
-                        "configuracion": {{
-                            "sql": "...",
-                            "value_field": "...",
-                            "label_field": "...",
-                            "campos_filtrables": []
-                        }},
-                        "orden": 3,
                         "col": 12,
                         "area": "Main-Arriba",
                         "valor_default": 0,
@@ -641,43 +653,21 @@ class ModelosPromptBuilder:
                         "gap_top": "0"
                     }},
                     {{
-                        "visible": true,
-                        "nombre": "Producto",
-                        "etiqueta": "Producto",
-                        "tipo_base": "fk",
-                        "tipo_funcional": "ReferenciaBuscador",
+                        "visible": false,
+                        "nombre": "VentasFacturasId",
+                        "etiqueta": "Factura",
+                        "tipo_base": "string",
+                        "tipo_funcional": "ReferenciaAdjunto",
                         "requerido": true,
                         "configuracion": {{
-                            "sql": "...",
-                            "value_field": "...",
-                            "label_field": "...",
-                            "campos_filtrables": []
+                            "referencia": "ventas_facturas",
+                            "campo_origen": "Secuencial",
+                            "editable": "Si"
                         }},
                         "orden": 2,
                         "col": 12,
                         "area": "Main",
-                        "valor_default": 0,
-                        "placeholder": "",
-                        "ayuda": "",
-                        "break": false,
-                        "gap": "0",
-                        "gap_top": "0"
-                    }},
-                    {{
-                        "visible": true,
-                        "nombre": "Cantidad",
-                        "etiqueta": "Cantidad",
-                        "tipo_base": "decimal2",
-                        "tipo_funcional": "NumeroSimple",
-                        "requerido": true,
-                        "configuracion": {{
-                            "min": 0,
-                            "max": 999999
-                        }},
-                        "orden": 3,
-                        "col": 6,
-                        "area": "Main",
-                        "valor_default": 0,
+                        "valor_default": "",
                         "placeholder": "",
                         "ayuda": "",
                         "break": false,
@@ -692,20 +682,13 @@ class ModelosPromptBuilder:
 
             Devuelve exclusivamente un array JSON válido.
 
-            Debe comenzar con:
-
-            [
-
-            y terminar con:
-
-            ]
+            Debe comenzar con [ y terminar con ].
 
             NO uses markdown.
-
             NO expliques.
-
             NO agregues texto fuera del JSON.
             """.strip()
+
 
     # ==========================================================
     # FASE 5

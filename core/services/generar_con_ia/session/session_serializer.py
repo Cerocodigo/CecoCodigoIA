@@ -10,17 +10,6 @@ from core.services.generar_con_ia.session.session_model import (
 class AISessionSerializer:
     """
     Serializador oficial del flujo IA.
-
-    Responsabilidades:
-    - Convertir AISession -> dict
-    - Convertir dict -> AISession
-
-    No conoce:
-    - request
-    - Django Session
-    - persistencia
-
-    Eso corresponde a session_manager.py
     """
 
     # ==================================================
@@ -71,6 +60,19 @@ class AISessionSerializer:
             conversation=data.get(
                 "conversation",
                 [],
+            ),
+
+            # ==========================================
+            # CONTROL MODELOS POR MÓDULO
+            # ==========================================
+            model_module_index=data.get(
+                "model_module_index",
+                0,
+            ),
+
+            current_model_module=data.get(
+                "current_model_module",
+                {},
             ),
 
             # ==========================================

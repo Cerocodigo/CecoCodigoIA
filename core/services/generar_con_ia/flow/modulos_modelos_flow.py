@@ -34,12 +34,13 @@ class ModulosModelosFlow:
 
     1. Definición del negocio
     2. Propuesta de módulos
-    3. Revisión/aprobación de módulos
+    3. Aprobación/revisión de módulos
     4. Generación JSON final de módulos
-    5. Propuesta de modelos
-    6. Revisión/aprobación de modelos
-    7. Generación JSON final de modelos
-    8. Paso a plantillas_pdf
+    5. Propuesta de modelos POR MÓDULO
+    6. Aprobación/revisión de modelos POR MÓDULO
+    7. Generación JSON final de modelos POR MÓDULO
+    8. Acumulación en session.approved_models
+    9. Paso a plantillas_pdf cuando todos los módulos tienen modelos aprobados
     """
 
     FLOW_NAME = "modulos_modelos"
@@ -223,7 +224,6 @@ class ModulosModelosFlow:
             },
         )
 
-
     # ==================================================
     # REVISE MODULES
     # ==================================================
@@ -293,12 +293,17 @@ class ModulosModelosFlow:
 
             session.approved_modules = result["final_data"]
             session.proposed_modules = []
+            session.approved_models = []
+            session.proposed_models = []
+            session.model_module_index = 0
+            session.current_model_module = {}
             session.current_state = cls.STATE_MODULES_APPROVED
 
-            return cls._start_models_proposal(
+            return cls._start_current_module_models_proposal(
                 session,
             )
-        except Exception as e:
+
+        except Exception:
             return cls._error_response(
                 "Ocurrió un error al aprobar los módulos. Intenta nuevamente.",
             )
@@ -378,18 +383,30 @@ class ModulosModelosFlow:
         return result
 
     # ==================================================
-    # START MODELS PROPOSAL
+    # START CURRENT MODULE MODELS PROPOSAL
     # ==================================================
     @classmethod
-    def _start_models_proposal(
+    def _start_current_module_models_proposal(
         cls,
         session,
     ):
+        current_module = cls._get_current_model_module(
+            session
+        )
+
+        if not current_module:
+            return cls._finish_models_phase(
+                session
+            )
+
+        session.current_model_module = current_module
+
         prompt = (
             ModelosPromptBuilder
             .build_models_proposal_prompt(
                 business_description=session.business_description,
                 approved_modules=session.approved_modules,
+                current_module=current_module,
             )
         )
 
@@ -401,12 +418,25 @@ class ModulosModelosFlow:
             .get("proposed_models", [])
         )
 
+        proposed_models = cls._filter_models_for_current_module(
+            proposed_models=proposed_models,
+            current_module=current_module,
+        )
+
         session.proposed_models = proposed_models
         session.current_state = cls.STATE_MODELS_PROPOSAL
 
         session.add_message(
             "assistant",
             response.get("message", ""),
+        )
+
+        response["data"] = response.get("data", {})
+        response["data"]["proposed_models"] = proposed_models
+        response["data"]["current_model_module"] = current_module
+        response["data"]["model_module_index"] = session.model_module_index
+        response["data"]["total_model_modules"] = len(
+            session.approved_modules
         )
 
         return response
@@ -420,11 +450,21 @@ class ModulosModelosFlow:
         session,
         user_message,
     ):
+        current_module = cls._get_current_model_module(
+            session
+        )
+
+        if not current_module:
+            return cls._finish_models_phase(
+                session
+            )
+
         intent_prompt = (
             ModelosPromptBuilder
             .build_models_user_intent_prompt(
                 user_message=user_message,
                 proposed_models=session.proposed_models,
+                current_module=current_module,
             )
         )
 
@@ -468,7 +508,7 @@ class ModulosModelosFlow:
             and not rejected_models
             and not changes_requested
         ):
-            return cls._approve_models(
+            return cls._approve_current_module_models(
                 session=session,
                 approved_models=(
                     approved_models
@@ -490,11 +530,14 @@ class ModulosModelosFlow:
 
         return cls._info_response(
             message=(
-                "Indica si apruebas los modelos y campos propuestos "
+                "Indica si apruebas los modelos y campos de este módulo "
                 "o qué cambios deseas realizar."
             ),
             data={
                 "proposed_models": session.proposed_models,
+                "current_model_module": current_module,
+                "model_module_index": session.model_module_index,
+                "total_model_modules": len(session.approved_modules),
             },
         )
 
@@ -506,11 +549,16 @@ class ModulosModelosFlow:
         cls,
         session,
     ):
+        current_module = cls._get_current_model_module(
+            session
+        )
+
         prompt = (
             ModelosPromptBuilder
             .build_models_revision_prompt(
                 business_description=session.business_description,
                 approved_modules=session.approved_modules,
+                current_module=current_module,
                 current_models=session.proposed_models,
                 changes_requested=session.changes_requested,
             )
@@ -524,6 +572,11 @@ class ModulosModelosFlow:
             .get("proposed_models", [])
         )
 
+        proposed_models = cls._filter_models_for_current_module(
+            proposed_models=proposed_models,
+            current_module=current_module,
+        )
+
         session.proposed_models = proposed_models
         session.clear_changes_requested()
         session.current_state = cls.STATE_MODELS_PROPOSAL
@@ -533,21 +586,34 @@ class ModulosModelosFlow:
             response.get("message", ""),
         )
 
+        response["data"] = response.get("data", {})
+        response["data"]["proposed_models"] = proposed_models
+        response["data"]["current_model_module"] = current_module
+        response["data"]["model_module_index"] = session.model_module_index
+        response["data"]["total_model_modules"] = len(
+            session.approved_modules
+        )
+
         return response
 
     # ==================================================
-    # APPROVE MODELS
+    # APPROVE CURRENT MODULE MODELS
     # ==================================================
     @classmethod
-    def _approve_models(
+    def _approve_current_module_models(
         cls,
         session,
         approved_models,
-    ):  
+    ):
         try:
+            current_module = cls._get_current_model_module(
+                session
+            )
+
             raw_models = cls._generate_models_json(
                 session=session,
                 approved_models=approved_models,
+                current_module=current_module,
             )
 
             result = cls._process_models_with_retry(
@@ -566,28 +632,67 @@ class ModulosModelosFlow:
                     manual_prompt
                 )
 
-            session.approved_models = result["final_models"]
+            session.approved_models.extend(
+                result["final_models"]
+            )
+
             session.proposed_models = []
             session.current_state = cls.STATE_MODELS_APPROVED
 
-            session.current_flow = cls.NEXT_FLOW
-            session.current_state = "pdf_proposal"
-
-            return cls._proposal_response(
-                message=(
-                    "Módulos y modelos aprobados correctamente. "
-                    "Continuaremos con la fase de plantillas PDF."
-                ),
-                data={
-                    "approved_modules": session.approved_modules,
-                    "approved_models": session.approved_models,
-                },
-                transition="next_step",
+            module_name = cls._get_module_display_name(
+                current_module
             )
-        except Exception as e:
+
+            session.model_module_index += 1
+            session.current_model_module = {}
+
+            if cls._get_current_model_module(session):
+                next_response = cls._start_current_module_models_proposal(
+                    session
+                )
+
+                next_response["message"] = (
+                    f"Modelos del módulo {module_name} aprobados correctamente. "
+                    f"{next_response.get('message', '')}"
+                )
+
+                return next_response
+
+            return cls._finish_models_phase(
+                session
+            )
+
+        except Exception:
             return cls._error_response(
                 "Ocurrió un error al aprobar los modelos. Intenta nuevamente.",
             )
+
+    # ==================================================
+    # FINISH MODELS PHASE
+    # ==================================================
+    @classmethod
+    def _finish_models_phase(
+        cls,
+        session,
+    ):
+        session.proposed_models = []
+        session.current_model_module = {}
+        session.current_state = cls.STATE_MODELS_APPROVED
+
+        session.current_flow = cls.NEXT_FLOW
+        session.current_state = "pdf_proposal"
+
+        return cls._proposal_response(
+            message=(
+                "Módulos y modelos aprobados correctamente. "
+                "Continuaremos con la fase de plantillas PDF."
+            ),
+            data={
+                "approved_modules": session.approved_modules,
+                "approved_models": session.approved_models,
+            },
+            transition="next_step",
+        )
 
     # ==================================================
     # GENERATE MODELS JSON
@@ -597,12 +702,14 @@ class ModulosModelosFlow:
         cls,
         session,
         approved_models,
+        current_module,
     ):
         prompt = (
             ModelosPromptBuilder
             .build_models_json_generation_prompt(
                 business_description=session.business_description,
                 approved_modules=session.approved_modules,
+                current_module=current_module,
                 approved_models=approved_models,
             )
         )
@@ -611,9 +718,14 @@ class ModulosModelosFlow:
             prompt
         )
 
-        return cls._parse_json_payload(
+        parsed = cls._parse_json_payload(
             raw_response,
             default=[],
+        )
+
+        return cls._filter_models_for_current_module(
+            proposed_models=parsed,
+            current_module=current_module,
         )
 
     # ==================================================
@@ -735,6 +847,105 @@ class ModulosModelosFlow:
         return result
 
     # ==================================================
+    # CURRENT MODULE HELPERS
+    # ==================================================
+    @staticmethod
+    def _get_current_model_module(
+        session,
+    ):
+        modules = getattr(
+            session,
+            "approved_modules",
+            [],
+        )
+
+        index = getattr(
+            session,
+            "model_module_index",
+            0,
+        )
+
+        if not isinstance(modules, list):
+            return None
+
+        if index < 0:
+            return None
+
+        if index >= len(modules):
+            return None
+
+        module = modules[index]
+
+        if not isinstance(module, dict):
+            return None
+
+        return module
+
+    @staticmethod
+    def _get_module_id(
+        module,
+    ):
+        if not isinstance(module, dict):
+            return ""
+
+        return str(
+            module.get("_id")
+            or module.get("id")
+            or module.get("modulo")
+            or ""
+        )
+
+    @staticmethod
+    def _get_module_display_name(
+        module,
+    ):
+        if not isinstance(module, dict):
+            return "actual"
+
+        return (
+            module.get("nombre")
+            or module.get("display")
+            or module.get("_id")
+            or "actual"
+        )
+
+    @classmethod
+    def _filter_models_for_current_module(
+        cls,
+        proposed_models,
+        current_module,
+    ):
+        if not isinstance(proposed_models, list):
+            return []
+
+        module_id = cls._get_module_id(
+            current_module
+        )
+
+        if not module_id:
+            return proposed_models
+
+        filtered = []
+
+        for model in proposed_models:
+            if not isinstance(model, dict):
+                continue
+
+            model_module = str(
+                model.get("modulo", "")
+            )
+
+            if not model_module:
+                model["modulo"] = module_id
+                filtered.append(model)
+                continue
+
+            if model_module == module_id:
+                filtered.append(model)
+
+        return filtered
+
+    # ==================================================
     # JSON PARSER
     # ==================================================
     @staticmethod
@@ -815,7 +1026,6 @@ class ModulosModelosFlow:
         response["message"] = message
         response["data"] = data or {}
         return response
-    
 
     # ==================================================
     # INTENT FALLBACK LOCAL
@@ -923,8 +1133,7 @@ class ModulosModelosFlow:
             "changes_requested": [],
             "fully_approved": False,
         }
-    
-    
+
     # ==================================================
     # NORMALIZAR MODELO ANTES DE VALIDAR
     # ==================================================

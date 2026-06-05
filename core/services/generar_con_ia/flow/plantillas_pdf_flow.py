@@ -94,10 +94,8 @@ class PlantillasPDFFlow:
             prompt
         )
 
-        proposed_pdf_templates = (
+        proposed_pdf_templates = cls._extract_proposed_templates(
             response
-            .get("data", {})
-            .get("proposed_pdf_templates", [])
         )
 
         expected_count = cls._expected_pdf_templates_count(
@@ -124,10 +122,8 @@ class PlantillasPDFFlow:
                 correction_prompt
             )
 
-            proposed_pdf_templates = (
+            proposed_pdf_templates = cls._extract_proposed_templates(
                 response
-                .get("data", {})
-                .get("proposed_pdf_templates", [])
             )
 
             attempts += 1
@@ -142,19 +138,71 @@ class PlantillasPDFFlow:
                 data={
                     "expected_count": expected_count,
                     "actual_count": len(proposed_pdf_templates),
-                    "proposed_pdf_templates": proposed_pdf_templates,
                 },
             )
+
+        processed = cls._process_pdf_templates_with_retry(
+            proposed_pdf_templates
+        )
+
+        if not processed["success"]:
+            return cls._error_response(
+                message=(
+                    "No se pudieron validar o corregir automáticamente "
+                    "las plantillas PDF generadas."
+                ),
+                data={
+                    "errors": processed.get("errors", []),
+                    "final_data": processed.get("final_data", []),
+                },
+            )
+
+        proposed_pdf_templates = cls._rebuild_proposal_items(
+            original_items=proposed_pdf_templates,
+            final_templates=processed["final_data"],
+        )
 
         session.proposed_pdf_templates = proposed_pdf_templates
         session.current_state = cls.STATE_PDF_PROPOSAL
 
-        session.add_message(
-            "assistant",
-            response.get("message", ""),
+        message = response.get(
+            "message",
+            "Propuesta de plantillas PDF generada.",
         )
 
-        return response
+        session.add_message(
+            "assistant",
+            message,
+        )
+
+        return cls._proposal_response(
+            message=message,
+            data={
+                "proposed_pdf_templates": proposed_pdf_templates,
+            },
+            transition="stay",
+        )
+
+    # ==================================================
+    # EXTRAER PROPUESTAS
+    # ==================================================
+    @staticmethod
+    def _extract_proposed_templates(
+        response,
+    ):
+        if not isinstance(response, dict):
+            return []
+
+        proposed = (
+            response
+            .get("data", {})
+            .get("proposed_pdf_templates", [])
+        )
+
+        if not isinstance(proposed, list):
+            return []
+
+        return proposed
 
     # ==================================================
     # CANTIDAD ESPERADA DE PLANTILLAS PDF
@@ -163,16 +211,16 @@ class PlantillasPDFFlow:
     def _expected_pdf_templates_count(
         session,
     ):
-        approved_models = getattr(
+        approved_modules = getattr(
             session,
-            "approved_models",
+            "approved_modules",
             [],
         )
 
-        if not isinstance(approved_models, list):
+        if not isinstance(approved_modules, list):
             return 0
 
-        return len(approved_models) * 3
+        return len(approved_modules) * 2
 
     # ==================================================
     # FEEDBACK USUARIO
@@ -266,17 +314,17 @@ class PlantillasPDFFlow:
         session,
         selected_templates,
     ):
-        result = cls._process_pdf_templates_with_retry(
+        processed = cls._process_pdf_templates_with_retry(
             selected_templates
         )
 
-        if not result["success"]:
+        if not processed["success"]:
             return cls._manual_correction_response(
-                errors=result.get("errors", []),
-                final_data=result.get("final_data", []),
+                errors=processed.get("errors", []),
+                final_data=processed.get("final_data", []),
             )
 
-        session.approved_pdf_templates = result[
+        session.approved_pdf_templates = processed[
             "final_data"
         ]
 
@@ -351,6 +399,43 @@ class PlantillasPDFFlow:
             "changes": all_changes,
             "final_data": final_data,
         }
+
+    # ==================================================
+    # RECONSTRUIR ITEMS VISUALES
+    # ==================================================
+    @classmethod
+    def _rebuild_proposal_items(
+        cls,
+        original_items,
+        final_templates,
+    ):
+        rebuilt = []
+
+        for index, pdf_template in enumerate(final_templates):
+            original = {}
+
+            if (
+                isinstance(original_items, list)
+                and index < len(original_items)
+                and isinstance(original_items[index], dict)
+            ):
+                original = original_items[index]
+
+            rebuilt.append({
+                "nombre": (
+                    original.get("nombre")
+                    or pdf_template.get("nombre")
+                    or "Plantilla PDF"
+                ),
+                "descripcion": (
+                    original.get("descripcion")
+                    or pdf_template.get("descripcion")
+                    or ""
+                ),
+                "pdf_template": pdf_template,
+            })
+
+        return rebuilt
 
     # ==================================================
     # EXTRAER PDF_TEMPLATE
@@ -437,7 +522,12 @@ class PlantillasPDFFlow:
 
             {json.dumps(orchestrator_result.get("final_data", {}), indent=2, ensure_ascii=False)}
 
-            Devuelve únicamente el objeto JSON corregido.
+            REGLAS:
+
+            - Corrige exclusivamente los errores detectados.
+            - Devuelve únicamente el objeto JSON corregido.
+            - No uses markdown.
+            - No expliques.
         """.strip()
 
     # ==================================================
