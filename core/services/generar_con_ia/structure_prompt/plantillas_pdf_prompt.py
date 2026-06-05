@@ -12,7 +12,7 @@ class PlantillasPDFPromptBuilder:
     Construye prompts para generación de plantillas PDF.
     """
 
-    TEMPLATES_PER_MODULE = 2
+    TEMPLATES_PER_MODULE = 1
 
     PDF_TEMPLATE_EXAMPLE = {
         "_id": "plantilla_ventas_facturas",
