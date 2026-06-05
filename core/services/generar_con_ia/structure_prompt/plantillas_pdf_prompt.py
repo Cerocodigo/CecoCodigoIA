@@ -168,6 +168,8 @@ class PlantillasPDFPromptBuilder:
         approved_modules,
         approved_models,
     ):
+        templates_per_module = cls.TEMPLATES_PER_MODULE
+
         expected_count = cls._expected_count(
             approved_modules
         )
@@ -212,7 +214,7 @@ class PlantillasPDFPromptBuilder:
 
             CANTIDAD OBLIGATORIA
 
-            Debes generar EXACTAMENTE 2 plantillas PDF por cada módulo aprobado.
+            Debes generar EXACTAMENTE {templates_per_module} plantillas PDF por cada módulo aprobado.
 
             Cantidad de módulos aprobados:
             {len(approved_modules or [])}
@@ -402,7 +404,9 @@ class PlantillasPDFPromptBuilder:
         approved_models,
         current_response,
         current_count,
-    ):
+    ):  
+        templates_per_module = cls.TEMPLATES_PER_MODULE
+
         expected_count = cls._expected_count(
             approved_modules
         )
@@ -426,7 +430,7 @@ class PlantillasPDFPromptBuilder:
 
             REGLA
 
-            Debes generar EXACTAMENTE 2 plantillas PDF por cada módulo aprobado.
+            Debes generar EXACTAMENTE {templates_per_module} plantillas PDF por cada módulo aprobado.
 
             Una plantilla PDF pertenece al módulo completo,
             usando cabecera y detalles disponibles.
