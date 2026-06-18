@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 
 import json
+import requests
 
 from core.db.sqlite.models.user import User
 from core.db.sqlite.models.user_company import UserCompany
@@ -228,6 +229,30 @@ def module_new_reg_view(request, module_id: str):
         "moduloId": module['_id'],
     })
     
+
+def validarRucSri(request):
+
+    valor = request.POST.get("id", "").strip()
+    campo = request.POST.get("campo", "").strip()
+    ##devuelve {{"identificacion":"0920028057001","nombreCompleto":"LUBKOV GUZMAN NICOLAS ALEJANDRO","tipoPersona":"PNL","codigoPersona":null}}
+
+    # valdiadmos si ya existe dentro de Cerocodigo
+
+    url = 'https://srienlinea.sri.gob.ec/sri-catastro-sujeto-servicio-internet/rest/Persona/obtenerPersonaDesdeRucPorIdentificacion?numeroRuc=' +str(valor)
+    response = requests.get(url)
+
+    if response.status_code == 200:
+        print(response.text)
+        context = json.loads(response.text)
+        context['Resultado'] = 'Si'
+        context['campo'] = campo
+        return context
+    else:
+        print('Error:', response.status_code)
+        context= {}
+        context['Resultado'] = 'No'
+        return context
+
  
 def calculosReferenciaBuscador(request, modelo, campo, fila=None):
 

@@ -94,6 +94,11 @@ ROLES_VALIDOS = set(AREAS_ROL.keys())
 # Tipo funcional → tipos base válidos y base default para autocorrección
 # =========================
 TIPO_FUNCIONAL_META = {
+    "IdentificadorFiscal": {
+        "bases_validas": {"string", "char", "text"},
+        "base_default": "string",
+        "permite_input": True,
+    },
     "TextoSimple": {
         "bases_validas": {"string", "char", "text"},
         "base_default": "string",
@@ -284,6 +289,16 @@ SQL_TYPES_KEYS = set(SQL_TYPE_META.keys())
 # NOTA: "defaults": None → no es autocorregible, requiere intervención manual
 # =========================
 CECOD_CONFIG_META = {
+    "IdentificadorFiscal": {
+        "structure": {"unico", "editable", "pais", "permite", "aplica"},
+        "defaults": {
+            "unico": "Si",
+            "editable": "Si",
+            "pais": "Ecuador",
+            "permite": [], #["Cedula", "RUC", "Pasaporte", "Consumidor Final"],
+            "aplica": {} # {"campo": "Opciones"} ,Opciones =  nombreCompleto, TipoAtsProveedor, TipoAtsCliente, TipoElectronico, Tipo
+        },
+    },
     "TextoSimple": {
         "structure": {"unico", "editable", "valor_predeterminado"},
         "defaults": {
