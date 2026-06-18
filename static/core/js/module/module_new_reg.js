@@ -595,6 +595,148 @@ function calcular_masivoCabecera() {
 
 }
 
+function aplicarvaloresSri(input, tipo, nombreCompleto = '' , codigoPersona = '') {
+
+    
+    ListadoAplicar = input.dataset['aplica'].split(",") // ejemplo: ["campo": "Opciones"]
+
+    if (codigoPersona =="PNL"){codigoPersona = '01'}else{codigoPersona = '02'}
+    
+    if (tipo == 'Consumidor Final'){TipoAtsProveedor = '07'; TipoAtsCliente = '07'; TipoElectronico = '07';  nombreCompleto = 'Consumidor Final'}
+    if (tipo == 'Ruc'){TipoAtsProveedor = '01'; TipoAtsCliente = '04'; TipoElectronico = '04'}
+    if (tipo == 'Cedula'){TipoAtsProveedor = '02'; TipoAtsCliente = '05'; TipoElectronico = '05'}
+    if (tipo == 'Pasaporte'){TipoAtsProveedor = '03'; TipoAtsCliente = '06'; TipoElectronico = '06'}
+    
+    for (sri1 = 0; sri1 < ListadoAplicar.length; sri1++) {
+        const campoInput = document.querySelector(`[data-name="${ListadoAplicar[sri1][0]}"]`);
+        if(ListadoAplicar[1] == 'nombreCompleto'){
+            document.getElementById(listadoAplicar[sri1][0]).value = nombreCompleto
+        }
+        if(ListadoAplicar[1] == 'codigoPersona'){
+            document.getElementById(listadoAplicar[sri1][0]).value = codigoPersona
+        }
+
+        if(ListadoAplicar[1] == 'TipoAtsProveedor'){
+            document.getElementById(listadoAplicar[sri1][0]).value = TipoAtsProveedor
+            
+        }
+        if(ListadoAplicar[1] == 'TipoAtsCliente'){
+            document.getElementById(listadoAplicar[sri1][0]).value = TipoAtsCliente
+        }
+        if(ListadoAplicar[1] == 'TipoElectronico'){
+            document.getElementById(listadoAplicar[sri1][0]).value = TipoElectronico
+        }
+        if(ListadoAplicar[1] == 'Tipo'){
+            document.getElementById(listadoAplicar[sri1][0]).value = tipo
+        }
+    }
+}
+
+
+
+function validarCedulaRuc(id) {
+  valores = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+  //valores = id.split(/(?!$)/u);
+
+
+  valores[0] = parseInt(id[0]) * 2
+  if (valores[0] > 9) {
+    valores[0] = valores[0] - 9
+  }
+  if (valores[0] > 9) {
+    valores[0] = valores[0] - 9
+  }
+  valores[1] = parseInt(id[1]) * 1
+  if (valores[1] > 9) {
+    valores[1] = valores[1] - 9
+  }
+  valores[2] = parseInt(id[2]) * 2
+  if (valores[2] > 9) {
+    valores[2] = valores[2] - 9
+  }
+  valores[3] = parseInt(id[3]) * 1
+  if (valores[3] > 9) {
+    valores[3] = valores[3] - 9
+  }
+  valores[4] = parseInt(id[4]) * 2
+  if (valores[4] > 9) {
+    valores[4] = valores[4] - 9
+  }
+  valores[5] = parseInt(id[5]) * 1
+  if (valores[5] > 9) {
+    valores[5] = valores[5] - 9
+  }
+  valores[6] = parseInt(id[6]) * 2
+  if (valores[6] > 9) {
+    valores[6] = valores[6] - 9
+  }
+  valores[7] = parseInt(id[7]) * 1
+  if (valores[7] > 9) {
+    valores[7] = valores[7] - 9
+  }
+  valores[8] = parseInt(id[8]) * 2
+  if (valores[8] > 9) {
+    valores[8] = valores[8] - 9
+  }
+
+  valor_total = 0
+  for (i = 0; i < 9; i++) {
+    valor_total = valor_total + valores[i]
+  }
+
+  valor_cabecera = 0
+  valor_cabecera = (parseInt(valor_total.toString().substr(0, 1)) + 1) * 10
+
+  valor_cabecera = valor_cabecera - valor_total
+  if (valor_cabecera == id[9]) {
+    return true
+  } else {
+    if (valor_cabecera == 10 && id[9] == "0") {
+      return true
+    } else {
+      return false
+    }
+  }
+}
+
+function verificar_IdentificadorFiscal(input) {
+    const valor = input.value.trim();
+    if (!valor) return false
+
+
+    if(valor == '9999999999999'){
+        aplicarvaloresSri(input,  'Consumidor Final', '')
+        return
+    }else{
+        if(valor.length != 10 && valor.length != 13){        
+            aplicarvaloresSri(input,  'Pasaporte', '')
+
+        }
+        if(valor.length == 10){
+            if(validarCedulaRuc(valor) == true){
+                aplicarvaloresSri(input, 'Cedula','')
+            }else{
+                aplicarvaloresSri(input, 'Pasaporte')
+            }
+        }
+        if(valor.length == 13){
+            $.ajax({
+                type: 'POST',
+                url: '/validarRucSri/',
+                data: {'csrfmiddlewaretoken': web_token, 'id': valor, 'campo':input.name},
+                success: function (Response) {
+                  if(Response['Resultado'] == 'Si'){
+                    aplicarvaloresSri(Document.getElementById(Response['campo']), 'Ruc', Response['nombreCompleto'])
+                  }else{
+                    aplicarvaloresSri(Document.getElementById(Response['campo']),'Pasaporte', '')
+                  }
+                 }
+            });
+        }
+    
+    }
+
+}
 
 function evaluarCondicion(tr, condicion) {
     //const match = condicion.match(/^(\w+)\s*(=|>=|<=|>|<)\s*(\d+(\.\d+)?)$/);
@@ -725,6 +867,16 @@ document.addEventListener("change", function (e) {
                 }
                 if (input.parentElement.parentElement.tagName == 'DIV') {
                     calcular_masivoCabecera()
+                }
+            }
+            if (input.attributes.data_tipo.value === "IdentificadorFiscal") {
+                if (input.parentElement.parentElement.tagName == 'TR') {
+                    calcular_Fila(input.parentElement.parentElement)
+
+                }
+                if (input.parentElement.parentElement.tagName == 'DIV') {
+                    verificar_IdentificadorFiscal(input)
+
                 }
             }
         }

@@ -230,12 +230,22 @@ def build_dynamic_form(campos, company, modelo, es_detalle=False):
             widget_attrs["data-tabla"] = configuracion.get("tabla")
             widget_attrs["data-condicion"] = configuracion.get("condicion")
 
+        if tipo_funcional == "IdentificadorFiscal":
+            if configuracion.get("editable") == "No":
+                widget_attrs["readonly"] = "readonly"
+            widget_attrs["data-unico"] = configuracion.get("unico")
+            widget_attrs["data-pais"] = configuracion.get("pais")
+            widget_attrs["data-permite"] = ",".join(configuracion.get("permite", []))
+            widget_attrs["data-aplica"] = ",".join(configuracion.get("aplica", {}))
+            
+
+
         if tipo_funcional == "TextoSimple":
             if configuracion.get("editable") == "No":
                 widget_attrs["readonly"] = "readonly"
-
             widget_attrs["data-unico"] = configuracion.get("unico")
             widget_attrs["data-valor_predeterminado"] = configuracion.get("valor_predeterminado")
+
             
 
         if tipo_funcional == "FechaRegistro":

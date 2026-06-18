@@ -19,7 +19,7 @@ from core.db.mongo.services.models.model_query_service import (ModelQueryService
 
 from core.db.mongo.services.dashboard.dashboard_query_service import (DashboardQueryService,)
 from core.db.mongo.services.reports.report_query_service import (ReportQueryService,)
-from core.db.mongo.services.pdf_templates.pdf_template_query_service import (PDFQueryService,)
+from core.db.mongo.services.pdf_templates.pdf_template_query_service import (PDFTemplateQueryService,)
 
 
 from core.db.mysql.services.connection_service import (MySQLCompanyConnectionService,)

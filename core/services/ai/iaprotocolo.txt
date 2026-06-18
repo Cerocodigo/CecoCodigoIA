@@ -1,0 +1,33 @@
+
+1 generador de modelo base o completo
+
+    es cuendo locrea de cero con ia
+
+objetivo s crear el modelo con el cliente.
+
+varias pregutas .... 
+---interprete de lenguage humano
+
+    Primera sera definir alcance
+usuario dice:
+qyo queir un softeaw para consultario medico
+
+Ia debe genrar ellisto de models requeirdos
+
+    entocnes vaos acrear 
+    cita, paciente, recetas y Agendamiento
+
+el usuairo da ok o redefine adicona mas cosasma alcance o delimita 
+o metele un modulo de fisioterapia, suo pdf de como seria
+
+
+donde la ia l responde al usurio este 
+
+
+
+
+2 editor sobre algo especifico
+
+
+
+
